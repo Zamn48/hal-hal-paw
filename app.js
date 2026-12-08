@@ -9,10 +9,11 @@ const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 const mahasiswaRoutes = require('./routes/mahasiswaRoutes');
 const fakultasRoutes = require('./routes/fakultasRoutes');
 const prodiRoutes = require('./routes/prodiRoutes');
-const authRoutes = require('./routes/authRoutes');
+const authRoutes = require('./routes/authRoutes');   // bersama require lainnya
+const userRoutes = require('./routes/userRoutes'); 
 
 if (!process.env.JWT_SECRET) {
-  console.error('JWT_SECRET belum diisi di .env, Isi woii!!!!');
+  console.error('JWT_SECRET belum diisi di .env');
   process.exit(1);
 }
 
@@ -26,14 +27,11 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
 }));
 app.use(express.json());
-
-// Express 5: req.body bisa kosong jika request tidak membawa data JSON
-
-app.use((req, res, next) => { // Membuat middleware yang dijalankan setiap ada request masuk
-  req.body ??= {}; // Jika req.body kosong (undefined atau null), ubah menjadi objek kosong {}
-  next(); // Melanjutkan proses ke kode berikutnya
+// Express 5: req.body bernilai undefined bila request tidak membawa body JSON
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
 });
-
 // ---------- Route dasar ----------
 app.get('/', (req, res) => {
   res.send('Server Express.js berjalan!');
@@ -44,10 +42,11 @@ app.use('/mahasiswa', mahasiswaRoutes);
 app.use('/fakultas', fakultasRoutes);
 app.use('/prodi', prodiRoutes);
 app.use('/auth', authRoutes);
-
+app.use('/users', userRoutes);    
 // ---------- Handler 404 dan error handler (paling bawah) ----------
 app.use(notFoundHandler);
 app.use(errorHandler);
+app.use(cors({ origin: process.env.CORS_ORIGIN, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
 
 // app.listen(PORT, () => {
 //   console.log(`Server berjalan di http://localhost:${PORT}`);

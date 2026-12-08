@@ -1,22 +1,20 @@
-const bcrypt = require('bcrypt'); // Alat untuk mengamankan password
-const jwt = require('jsonwebtoken'); // Alat untuk membuat token login
-const User = require('../models/userModel'); // Mengambil aturan data pengguna
-const { errorHttp } = require('../middlewares/errorHandler'); // Mengambil fungsi untuk menampilkan error
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const User = require('../models/userModel');
+const { errorHttp } = require('../middlewares/errorHandler');
 
-const SALT_ROUNDS = 10; // Tingkat pengamanan password
-const PASSWORD_MIN = 8; // Password minimal 8 karakter
-const PASSWORD_MAKS_BYTE = 72; // Password maksimal 72 byte
+const SALT_ROUNDS = 10;
+const PASSWORD_MIN = 8;
+const PASSWORD_MAKS_BYTE = 72; // batas bcrypt: karakter setelah byte ke-72 diabaikan
 
-exports.register = async (req, res) => { // Fungsi untuk membuat akun baru
-    
-  const { username, password } = req.body; // Mengambil username dan password yang dimasukkan pengguna
+exports.register = async (req, res) => {
+  const { username, password } = req.body;
 
-  if (typeof password !== 'string' || password.length < PASSWORD_MIN) { // Mengecek apakah password sudah benar dan minimal 8 karakter
-    throw errorHttp(400, `password wajib diisi, minimal ${PASSWORD_MIN} karakter`); // Memberi pesan error jika password kurang dari 8 karakter
+  if (typeof password !== 'string' || password.length < PASSWORD_MIN) {
+    throw errorHttp(400, `password wajib diisi, minimal ${PASSWORD_MIN} karakter`);
   }
-
-  if (Buffer.byteLength(password) > PASSWORD_MAKS_BYTE) { // Mengecek apakah password terlalu panjang
-    throw errorHttp(400, `password maksimal ${PASSWORD_MAKS_BYTE} byte`); // Memberi pesan error jika password lebih dari 72 byte
+  if (Buffer.byteLength(password) > PASSWORD_MAKS_BYTE) {
+    throw errorHttp(400, `password maksimal ${PASSWORD_MAKS_BYTE} byte`);
   }
 
     const hashed = await bcrypt.hash(password, SALT_ROUNDS);
@@ -25,32 +23,29 @@ exports.register = async (req, res) => { // Fungsi untuk membuat akun baru
   res.status(201).json({ id: user._id, username: user.username, role: user.role });
 };
 
-exports.login = async (req, res) => { // Membuat fungsi untuk proses login pengguna
+exports.login = async (req, res) => {
+  const { username, password } = req.body;
 
-  const { username, password } = req.body; // Mengambil username dan password yang dimasukkan pengguna
-
-  // Mengecek apakah username dan password berupa teks
+  // Harus berupa teks: mencegah objek seperti { "$ne": null } masuk ke kueri
   if (typeof username !== 'string' || typeof password !== 'string') {
-    throw errorHttp(400, 'username dan password wajib diisi'); // Menampilkan error jika username atau password tidak sesuai
+    throw errorHttp(400, 'username dan password wajib diisi');
   }
 
-  const user = await User.findOne({ username: username.trim().toLowerCase() }).select('+password'); // Mencari username di database dan mengambil password pengguna
-
-  const cocok = user ? await bcrypt.compare(password, user.password) : false; // Mengecek apakah password yang dimasukkan cocok dengan password di database
-
-  // Pesan dibuat sama agar orang lain tidak tahu username yang terdaftar
-  if (!cocok) throw errorHttp(401, 'Username atau password salah'); // Menampilkan pesan jika username atau password salah
+  const user = await User.findOne({ username: username.trim().toLowerCase() }).select('+password');
+  const cocok = user ? await bcrypt.compare(password, user.password) : false;
+  // Pesan sama untuk "username tidak ada" dan "password salah"
+  if (!cocok) throw errorHttp(401, 'Username atau password salah');
 
     const token = jwt.sign(
     { id: user._id, username: user.username, role: user.role },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || '1h' }
   );
-
-  res.json({ token }); // Mengirim token kepada pengguna setelah berhasil login
+  res.json({ token });
 };
-// Contoh endpoint yang membaca data pengguna dari token
 
+//profil
+// Contoh endpoint yang membaca data pengguna dari token
 exports.me = (req, res) => {
   res.json({ id: req.user.id, username: req.user.username, role: req.user.role, berlakuSampai: new Date(req.user.exp * 1000) });
 };
