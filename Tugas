@@ -1,0 +1,26 @@
+Selamat siang semua,
+
+Berikut info *Kuis 2, Kuis 3, dan Tugas 4* PAW II. 
+
+Ketiganya adalah *satu proyek frontend React* (`[NIM]-frontend`) yang mengonsumsi *API Tugas 3/UTS milik masing-masing*.
+
+📌 *Kuis 2 – Build Tools (Vite)*
+Membuat proyek dengan Vite, struktur dan routing, konfigurasi .env, vite.config, dan menampilkan data dari API Tugas 3/UTS.
+
+📌 *Kuis 3 – Form & Validasi* 
+Form register dan form data dengan validasi sisi klien serta state bersarang (contoh: alamat.kota).
+
+📌 *Tugas 4 – Axios & JWT* 
+Login, menyimpan dan mengirim token, halaman yang wajib login, serta CRUD lengkap (hapus khusus admin).
+
+📝 *Ketentuan:*
+• Dikerjakan individu. Penilaian *hanya dari praktik dan screenshot*
+
+Template laporan menyusul
+
+
+• *NPM wajib tampil* pada setiap screenshot browser.
+• *Boleh pakai AI*, tetapi tidak boleh menyalin pekerjaan teman.
+• Kumpulkan juga link repo GitHub `[NIM]-frontend`, tanpa node_modules, dist, dan .env.
+
+Silakan bertanya kalau ada yang kurang jelas. Terima kasih 🙏
