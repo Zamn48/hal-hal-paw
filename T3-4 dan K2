@@ -1,0 +1,671 @@
+# README — PAW II
+## Sistem Informasi Manajemen Laundry
+**NIM:** 2428240065  
+**Nama proyek:** `utsrevisi_paw2_2428240065-main`  
+**Backend:** Node.js, Express.js, MongoDB, Mongoose  
+**Autentikasi:** JWT dan bcrypt  
+**Frontend:** React + Vite (belum dikerjakan)
+
+---
+
+# 1. Deskripsi Proyek
+
+Proyek ini merupakan pengembangan tugas Praktikum Pengembangan Aplikasi Web II (PAW II) dengan studi kasus sistem informasi laundry.
+
+Pengembangan dilakukan berdasarkan kode awal dari dosen. Struktur dan kode bawaan dipertahankan sejauh memungkinkan, kemudian dikembangkan untuk memenuhi kebutuhan autentikasi, pengelolaan data, dan integrasi frontend React.
+
+Target pengembangan:
+
+1. Menampilkan data outlet dan pesanan laundry.
+2. Registrasi dan login menggunakan JWT.
+3. Menyimpan password dalam bentuk hash menggunakan bcrypt.
+4. Melindungi endpoint menggunakan middleware JWT.
+5. Menerapkan hak akses admin dan user.
+6. Menambahkan fitur CRUD pesanan laundry.
+7. Membuat frontend React menggunakan Vite.
+8. Menghubungkan frontend dengan backend.
+9. Mengimplementasikan validasi form dan pengelolaan token.
+10. Menguji API menggunakan Postman.
+
+# 2. Lokasi Proyek
+
+Folder proyek saat ini:
+
+```text
+C:\Users\User\Downloads\utsrevisi_paw2_2428240065-main
+```
+
+# 3. Teknologi yang Digunakan
+
+| Teknologi | Kegunaan |
+|---|---|
+| Node.js | Runtime JavaScript |
+| Express.js | Backend REST API |
+| MongoDB | Database |
+| Mongoose | ODM MongoDB |
+| bcrypt | Hashing password |
+| jsonwebtoken | Autentikasi JWT |
+| dotenv | Pengaturan environment |
+| cors | Komunikasi frontend dan backend |
+| Nodemon | Menjalankan server saat development |
+| Postman | Pengujian API |
+| React + Vite | Frontend (belum dibuat) |
+
+# 4. Struktur Folder Backend
+
+Struktur awal proyek:
+
+```text
+utsrevisi_paw2_2428240065-main/
+│
+├── controllers/
+│   ├── fakultasController.js
+│   ├── mahasiswaController.js
+│   ├── outletController.js
+│   ├── pesananLaundryController.js
+│   └── authController.js              [BARU]
+│
+├── middlewares/
+│   ├── cekApiKey.js
+│   ├── errorHandler.js
+│   ├── logger.js
+│   ├── verifyToken.js                 [BARU]
+│   └── hanyaAdmin.js                  [BARU]
+│
+├── models/
+│   ├── fakultasModel.js
+│   ├── mahasiswaModel.js
+│   ├── outletModel.js
+│   ├── pesananLaundryModel.js
+│   └── userModel.js                   [BARU]
+│
+├── routes/
+│   ├── fakultasRoutes.js
+│   ├── mahasiswaRoutes.js
+│   ├── outletRoutes.js
+│   ├── pesananLaundryRoutes.js
+│   └── authRoutes.js                  [BARU]
+│
+├── .env
+├── .env.example
+├── .gitignore
+├── app.js
+├── package.json
+├── package-lock.json
+├── seed.js
+└── README.md
+```
+
+Catatan: File `fakultas` dan `mahasiswa` merupakan kode bawaan. Belum dilakukan pembersihan atau penghapusan.
+
+# 5. Instalasi Backend
+
+Perintah yang sudah dijalankan:
+
+```bash
+npm install
+npm install bcrypt jsonwebtoken
+```
+
+Kemudian memberikan izin instalasi bcrypt:
+
+```bash
+npm install-scripts approve bcrypt
+```
+
+Pengujian bcrypt:
+
+```bash
+node -e "require('bcrypt').hash('password123', 10).then(console.log)"
+```
+
+Hasil pengujian:
+
+```text
+$2b$10$RPfWGuKEZgs3Cq7RBFpgrOcQJIs9EY0FnH3RhIHxNIKOPtuJuWPtq
+```
+
+**Status:** Berhasil. Bcrypt sudah dapat digunakan.
+
+Catatan: Saat instalasi npm muncul peringatan 7 vulnerabilities (4 moderate, 1 high, 2 critical). Belum dilakukan perbaikan. Jangan menjalankan `npm audit fix --force` tanpa memeriksa dampaknya terlebih dahulu.
+
+# 6. Konfigurasi Environment
+
+File `.env` sudah dibuat di folder utama.
+
+Format konfigurasi:
+
+```env
+PORT=3000
+
+DB_URI=mongodb://localhost:27017/paw2
+
+API_KEY=laundry_api_key_2428240065
+
+CORS_ORIGIN=http://localhost:5173
+
+JWT_SECRET=paw2_laundry_2428240065_secret_key_2026_secure
+
+JWT_EXPIRES_IN=1d
+```
+
+File `.gitignore` saat ini:
+
+```text
+node_modules/
+.env
+```
+
+File `.env` tidak boleh diunggah ke GitHub.
+
+# 7. Model Database
+
+## 7.1 Pesanan Laundry
+
+File: `models/pesananLaundryModel.js`
+
+Field yang digunakan:
+
+| Field | Tipe |
+|---|---|
+| noNota | String |
+| namaPelanggan | String |
+| beratKg | Number |
+| layanan | String |
+| pengambilan.alamat | String |
+| pengambilan.jam | String |
+| outletId | ObjectId |
+| createdAt | Date |
+
+`outletId` memiliki referensi ke model `Outlet`.
+
+## 7.2 Outlet
+
+File: `models/outletModel.js`
+
+Field:
+
+- `kode`
+- `nama`
+
+## 7.3 User
+
+File: `models/userModel.js`
+
+Kode saat ini:
+
+```javascript
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+  username: {
+    type: String,
+    required: [true, 'Username wajib diisi'],
+    unique: true,
+    trim: true,
+    lowercase: true
+  },
+  password: {
+    type: String,
+    required: [true, 'Password wajib diisi'],
+    minlength: [8, 'Password minimal 8 karakter'],
+    select: false
+  },
+  role: {
+    type: String,
+    enum: ['admin', 'user'],
+    default: 'user'
+  }
+}, {
+  timestamps: true
+});
+
+module.exports = mongoose.model('User', userSchema);
+```
+
+# 8. Autentikasi JWT
+
+## 8.1 Controller Auth
+
+File: `controllers/authController.js`
+
+Sudah dibuat dengan dua fungsi:
+
+- `register`
+- `login`
+
+Fitur Register:
+- Memeriksa username dan password.
+- Password minimal 8 karakter.
+- Memeriksa username duplikat.
+- Melakukan hashing password dengan bcrypt.
+- Akun yang didaftarkan otomatis mendapatkan role `user`.
+
+Fitur Login:
+- Memeriksa username dan password.
+- Membandingkan password dengan bcrypt.
+- Membuat JWT menggunakan `jsonwebtoken`.
+- Mengembalikan token dan informasi user.
+
+## 8.2 Route Auth
+
+File: `routes/authRoutes.js`
+
+```javascript
+const express = require('express');
+const router = express.Router();
+
+const authController = require('../controllers/authController');
+
+router.post('/register', authController.register);
+router.post('/login', authController.login);
+
+module.exports = router;
+```
+
+Endpoint:
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| POST | `/auth/register` | Registrasi |
+| POST | `/auth/login` | Login |
+
+## 8.3 Middleware Verify Token
+
+File: `middlewares/verifyToken.js`
+
+Sudah dibuat untuk:
+- Membaca header Authorization.
+- Memeriksa format Bearer Token.
+- Memvalidasi JWT.
+- Memeriksa algoritma HS256.
+- Menyimpan informasi token ke `req.user`.
+
+## 8.4 Middleware Admin
+
+File: `middlewares/hanyaAdmin.js`
+
+Sudah dibuat untuk memeriksa role `admin`.
+
+Jika role bukan admin, server mengembalikan status `403 Forbidden`.
+
+# 9. CRUD Pesanan Laundry
+
+File: `controllers/pesananLaundryController.js`
+
+Fungsi yang sudah dibuat:
+
+| Fungsi | Keterangan |
+|---|---|
+| create | Menambahkan pesanan |
+| getAll | Menampilkan semua pesanan |
+| getById | Menampilkan detail pesanan |
+| update | Mengubah pesanan |
+| remove | Menghapus pesanan |
+
+File: `routes/pesananLaundryRoutes.js`
+
+Konfigurasi route saat ini:
+
+```javascript
+router.get('/', pesananLaundryController.getAll);
+router.get('/:id', pesananLaundryController.getById);
+
+router.post('/', verifyToken, pesananLaundryController.create);
+
+router.put('/:id', verifyToken, pesananLaundryController.update);
+
+router.delete(
+  '/:id',
+  verifyToken,
+  hanyaAdmin,
+  pesananLaundryController.remove
+);
+```
+
+Hak akses yang direncanakan:
+
+| Operasi | Hak akses |
+|---|---|
+| GET semua pesanan | Publik |
+| GET detail pesanan | Publik |
+| POST pesanan | Login |
+| PUT pesanan | Login |
+| DELETE pesanan | Admin |
+
+# 10. Konfigurasi Server
+
+File: `app.js`
+
+Sudah diperbarui untuk:
+- Menghubungkan MongoDB.
+- Menggunakan middleware logger.
+- Mengaktifkan CORS.
+- Mengaktifkan JSON parser.
+- Menghubungkan route autentikasi.
+- Menghubungkan route outlet.
+- Menghubungkan route pesanan laundry.
+- Mengaktifkan handler 404 dan error handler.
+
+Server menggunakan port `3000`.
+
+# 11. Pengujian yang Sudah Dilakukan
+
+## 11.1 Instalasi Bcrypt
+
+**Status: BERHASIL**
+
+Bcrypt menghasilkan hash password dengan format `$2b$`.
+
+## 11.2 Menjalankan Backend
+
+Perintah:
+
+```bash
+npm run dev
+```
+
+Hasil:
+
+```text
+Terhubung ke MongoDB
+Server berjalan di http://localhost:3000
+```
+
+**Status: BERHASIL**
+
+## 11.3 Mengecek Server
+
+URL:
+
+```text
+http://localhost:3000/
+```
+
+Server menampilkan:
+
+```text
+Server Express.js Laundry berjalan!
+```
+
+**Status: BERHASIL**
+
+## 11.4 Register
+
+Nama request:
+
+`Auth - Register`
+
+Method:
+
+```text
+POST
+```
+
+URL:
+
+```text
+http://localhost:3000/auth/register
+```
+
+Body:
+
+```json
+{
+  "username": "adminlaundry",
+  "password": "laundry123"
+}
+```
+
+**Status: SUDAH DILAKUKAN DAN DINYATAKAN BERHASIL.**
+
+Catatan: Role akun yang dibuat melalui Register adalah `user`, bukan `admin`.
+
+## 11.5 Login
+
+Nama request:
+
+`Auth - Login`
+
+Method:
+
+```text
+POST
+```
+
+URL:
+
+```text
+http://localhost:3000/auth/login
+```
+
+Body:
+
+```json
+{
+  "username": "adminlaundry",
+  "password": "laundry123"
+}
+```
+
+**Status: SUDAH DILAKUKAN.**
+
+Login dinyatakan selesai oleh mahasiswa, tetapi respons aktual Postman belum didokumentasikan. Token harus diuji kembali jika diperlukan.
+
+## 11.6 Proteksi Tanpa Token
+
+Nama request:
+
+`Auth - Proteksi POST Pesanan Tanpa Token`
+
+Method:
+
+```text
+POST
+```
+
+URL:
+
+```text
+http://localhost:3000/pesanan-laundry
+```
+
+Authorization: No Auth
+
+Body:
+
+```json
+{}
+```
+
+Respons yang diharapkan:
+
+```json
+{
+  "message": "Token tidak ditemukan. Silakan login."
+}
+```
+
+Status yang diharapkan: `401 Unauthorized`.
+
+**Status: SUDAH DILAKUKAN.** Respons aktual belum didokumentasikan.
+
+## 11.7 Proteksi Dengan Token
+
+Nama request:
+
+`Auth - Proteksi POST Pesanan Dengan Token`
+
+Method:
+
+```text
+POST
+```
+
+URL:
+
+```text
+http://localhost:3000/pesanan-laundry
+```
+
+Authorization:
+- Type: Bearer Token
+- Token: hasil login
+
+Body yang digunakan:
+
+```json
+{
+  "noNota": "LN-001",
+  "namaPelanggan": "Budi",
+  "beratKg": 3,
+  "layanan": "Cuci Kering",
+  "pengambilan": {
+    "alamat": "Jl. Merdeka No. 10",
+    "jam": "15:00"
+  },
+  "outletId": "ISI_ID_OUTLET_DI_MONGODB"
+}
+```
+
+Respons yang muncul:
+
+```json
+{
+  "message": "PesananLaundry validation failed: outletId: Cast to ObjectId failed for value \"ISI_ID_OUTLET_DI_MONGODB\""
+}
+```
+
+**Status: BELUM BERHASIL MENAMBAHKAN PESANAN.**
+
+Error tersebut menunjukkan bahwa nilai `outletId` masih berupa placeholder, bukan ObjectId MongoDB yang valid.
+
+# 12. Kendala Terakhir
+
+Ketika membuat request:
+
+`Outlet - Get All Outlet`
+
+Method:
+
+```text
+GET
+```
+
+URL:
+
+```text
+http://localhost:3000/outlet
+```
+
+Hasil yang dilaporkan mahasiswa adalah:
+
+```json
+{}
+```
+
+Penyebabnya belum diketahui.
+
+Perlu diperiksa:
+1. Apakah collection `outlets` sudah berisi data?
+2. Apakah MongoDB Compass menggunakan database `paw2`?
+3. Apakah endpoint `/outlet` mengembalikan array atau terjadi masalah pada request?
+4. Apakah ada data outlet yang bisa digunakan untuk mengisi `outletId`?
+
+**Posisi pengerjaan terakhir: menunggu pemeriksaan collection `outlets` melalui MongoDB Compass.**
+
+Jangan melanjutkan pengujian POST pesanan sebelum memperoleh `_id` outlet yang valid.
+
+# 13. Pekerjaan yang Belum Selesai
+
+## Backend
+
+- [ ] Memastikan collection outlet berisi data.
+- [ ] Memperbaiki respons GET outlet jika memang bermasalah.
+- [ ] Menguji POST pesanan dengan token dan ObjectId valid.
+- [ ] Menguji GET semua pesanan.
+- [ ] Menguji GET detail pesanan.
+- [ ] Menguji PUT pesanan.
+- [ ] Menguji DELETE sebagai user dan admin.
+- [ ] Membuat mekanisme pembuatan akun admin yang aman.
+- [ ] Menguji role-based access.
+- [ ] Memeriksa kembali konsistensi middleware API Key dan JWT.
+- [ ] Memeriksa file `seed.js` karena masih berisi kode Prodi dan Mahasiswa.
+- [ ] Menguji seluruh endpoint menggunakan Postman.
+
+## Frontend React
+
+Frontend belum dibuat.
+
+Rencana struktur:
+
+```text
+2428240065-frontend/
+│
+├── public/
+├── src/
+│   ├── assets/
+│   ├── components/
+│   ├── context/
+│   ├── pages/
+│   ├── services/
+│   ├── App.jsx
+│   ├── main.jsx
+│   └── index.css
+│
+├── .env
+├── package.json
+└── vite.config.js
+```
+
+Target frontend:
+- [ ] Membuat proyek menggunakan Vite.
+- [ ] Mengatur routing.
+- [ ] Menghubungkan API backend.
+- [ ] Membuat halaman Register.
+- [ ] Membuat halaman Login.
+- [ ] Menyimpan JWT.
+- [ ] Mengirim JWT melalui Authorization Bearer.
+- [ ] Membuat halaman dashboard.
+- [ ] Menampilkan data outlet.
+- [ ] Menampilkan data pesanan laundry.
+- [ ] Membuat form tambah pesanan.
+- [ ] Membuat form edit pesanan.
+- [ ] Membuat fitur hapus pesanan khusus admin.
+- [ ] Membuat validasi form.
+- [ ] Mengimplementasikan nested state untuk alamat pengambilan.
+- [ ] Menguji frontend dan backend secara bersamaan.
+
+# 14. Aturan Melanjutkan Proyek
+
+Ketika melanjutkan proyek di percakapan ChatGPT lain, perhatikan ketentuan berikut:
+
+1. Jangan membuat ulang proyek dari awal.
+2. Jangan menghapus struktur bawaan dosen tanpa alasan.
+3. Pertahankan domain Laundry.
+4. Jangan mengubah model PesananLaundry dan Outlet secara sembarangan.
+5. Sebelum mengganti file, periksa kode yang sedang digunakan.
+6. Berikan kode lengkap dari baris pertama sampai terakhir jika meminta penggantian file.
+7. Kerjakan satu tahap demi satu tahap.
+8. Berikan nama request Postman untuk setiap pengujian.
+9. Tunggu hasil terminal atau Postman sebelum melanjutkan.
+10. Jangan langsung memberikan terlalu banyak langkah karena mahasiswa ingin memahami prosesnya.
+11. Ikuti materi React dosen dari Pertemuan 1–6.
+12. Pastikan semua persyaratan Kuis 2, Kuis 3, dan Tugas 4 terpenuhi.
+
+# 15. Instruksi untuk ChatGPT Berikutnya
+
+Lanjutkan proyek PAW II NIM 2428240065 berdasarkan dokumentasi ini.
+
+**Jangan mulai dari instalasi npm lagi.** Backend sudah diinstal dan server pernah berhasil berjalan.
+
+Mulai dari kendala terakhir:
+
+1. Periksa collection `outlets` di MongoDB Compass.
+2. Pastikan endpoint GET `/outlet` mengembalikan data yang benar.
+3. Lanjutkan pengujian autentikasi dan CRUD backend.
+4. Setelah backend selesai dan diuji, baru mulai membuat frontend React sesuai panduan dosen.
+
+Gunakan pendekatan bertahap: berikan satu instruksi, tunggu hasilnya, kemudian lanjutkan.
+
+Jangan mengklaim fitur sudah berhasil jika belum ada hasil pengujian yang membuktikannya.
